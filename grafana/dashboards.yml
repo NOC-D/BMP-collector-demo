@@ -1,0 +1,6 @@
+- name: 'BGP monitoring'
+  org_id: 1
+  folder: 'Network'
+  type: file
+  options:
+    folder: /var/lib/grafana/dashboards

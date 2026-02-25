@@ -1,0 +1,1795 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": 3,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 2,
+      "panels": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "Displays the current state of routes on the network.\nFilters can be:\n\n- by route (you don't have to specify the entire route; the field searches for matches). This field is optional and can be empty, in which case it will display all routes on the router.\n\n- by BGP table inside the router (see table type description below):\n\n- Adj-RIB-In:\nAs defined in [RFC4271], \"The Adj-RIBs-In contains unprocessed routing information that has been advertised to the local BGP speaker by its peers.\" This is also referred to as the \"pre-policy Adj-RIB-In\" in this\ndocument.\n- Adj-RIB-Out:\nAs defined in [RFC4271], \"The Adj-RIBs-Out contains the routes for advertisement to specific peers by means of the local speaker's UPDATE messages.\"\n- LOC-RIB: \nAs defined in Section 1.1 of [RFC4271], \"The Loc-RIB \ncontains the routes that have been selected by the \nlocal BGP speaker's Decision Process.\" Note that the \nLoc-RIB state as monitored through BMP might also \ncontain routes imported from other routing protocols \nsuch as an IGP or local static routes. \n- Pre-Policy Adj-RIB-Out: \nThe result before applying the outbound policy to an \nAdj-RIB-Out. This normally represents a similar view \nof \nthe Loc-RIB but may contain additional routes based \non BGP peering configuration. \n- Post-Policy Adj-RIB-Out: \nThe result of applying the outbound policy to an Adj- \nRIB-Out. This MUST be what is actually sent to the \npeer. \n\nThe field can accept All, several values, or \nonly one thing. Not required.\n\n- by BMP router (only one value can be selected), a required field.\n\n- by active BGP peers. This field can accept \"All,\" \"multiple values,\" or just one value. This field is optional.\n\n(IMPORTANT: This table only shows routes from peers in the established state.)",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "router_timestamp"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 173
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 1
+          },
+          "id": 3,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true,
+            "sortBy": []
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "builderOptions": {
+                "columns": [],
+                "database": "bmp",
+                "limit": 1000,
+                "meta": {},
+                "mode": "list",
+                "queryType": "table",
+                "table": "cur_bmp_routes"
+              },
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "bmp",
+                  "limit": 1000,
+                  "meta": {},
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": "cur_bmp_routes"
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n    timestamp AS router_timestamp,\n    timestamp_arrival,\n    afi,\n    safi,\n    ip_prefix,\n    bgp_nexthop,\n    peer_ip,\n    peer_asn,\n    as_path,\n    comms,\n    ecomms,\n    origin,\n    local_pref,\n    med,\n    rd,\n    mpls_label,\n    writer_id AS bmp_collector\nFROM \"bmp\".\"cur_bmp_routes\" FINAL\nWHERE bmp_router = ${bmp_router_filter:sqlstring}\n  AND (\n      log_type != 'withdraw'\n      )\n  AND (\n      peer_ip IN (${current_bgp_peer_filter:singlequote})\n      )\n  AND bmp_rib_type IN (${RIB_type_filter:singlequote})\n  AND (\n      ip_prefix LIKE '$ip_routes_filter%'\n      )\nORDER BY timestamp_arrival ASC",
+              "refId": "A"
+            }
+          ],
+          "title": "Current routes state",
+          "transparent": true,
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "Displays historical route data for the last month.\nFilters can be:\n\n- by route (you don't have to specify the entire route; the field searches for matches). This field is optional and can be empty, in which case it will display all routes on the router.\n\n- by BGP table inside the router (see table type description below):\n\n- Adj-RIB-In:\nAs defined in [RFC4271], \"The Adj-RIBs-In contains unprocessed routing information that has been advertised to the local BGP speaker by its peers.\" This is also referred to as the \"pre-policy Adj-RIB-In\" in this\ndocument.\n- Adj-RIB-Out:\nAs defined in [RFC4271], \"The Adj-RIBs-Out contains the routes for advertisement to specific peers by means of the local speaker's UPDATE messages.\"\n- LOC-RIB: \nAs defined in Section 1.1 of [RFC4271], \"The Loc-RIB \ncontains the routes that have been selected by the \nlocal BGP speaker's Decision Process.\" Note that the \nLoc-RIB state as monitored through BMP might also \ncontain routes imported from other routing protocols \nsuch as an IGP or local static routes. \n- Pre-Policy Adj-RIB-Out: \nThe result before applying the outbound policy to an \nAdj-RIB-Out. This normally represents a similar view \nof \nthe Loc-RIB but may contain additional routes based \non BGP peering configuration. \n- Post-Policy Adj-RIB-Out: \nThe result of applying the outbound policy to an Adj- \nRIB-Out. This MUST be what is actually sent to the \npeer. \n\nThe field can accept All, several values, or \nonly one thing. Not required.\n\n- By BMP router (only one value can be selected), a required field.\n\n- By BGP peers. This field can accept \"All,\" \"Multiple values,\" or just one value. This field is optional. (IMPORTANT: The historical_bgp_peer variable shows both active and inactive peers.)\n\nIMPORTANT: Only information for the last month will be displayed.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "router_timestamp"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 179
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 9
+          },
+          "id": 4,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true,
+            "sortBy": []
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n    log_type,\n    timestamp AS router_timestamp,\n    timestamp_arrival,\n    afi,\n    safi,\n    ip_prefix,\n    bgp_nexthop,\n    peer_ip,\n    peer_asn,\n    as_path,\n    comms,\n    ecomms,\n    origin,\n    local_pref,\n    med,\n    rd,\n    mpls_label,\n    writer_id AS bmp_collector\nFROM \"bmp\".\"his_bmp_routes\"\nWHERE bmp_router = ${bmp_router_filter:sqlstring}\n  AND bmp_rib_type IN (${RIB_type_filter:singlequote})\n  AND (\n        ip_prefix LIKE '$ip_routes_filter%'\n      )\n  AND (\n    peer_ip IN (${historical_bgp_peer_filter:singlequote})\n      )\nORDER BY timestamp_arrival DESC",
+              "refId": "A"
+            }
+          ],
+          "title": "Historical routes state",
+          "transparent": true,
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "The panel displays statistics for selected BGP peers for a specific BMP router.\n\nThe current_bgp_peer_filter variable can take one, multiple values, or \"all.\"\n\nStatistical data from network equipment is received hourly, so there may be dips in the graph.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 17
+          },
+          "id": 5,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 0,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "timeseries",
+              "rawSql": "SELECT \n    toStartOfInterval(timestamp_arrival, INTERVAL 1 MINUTE) AS time_interval,\n    counter_type_str,\n    max(counter_value) AS counter_value,\n    peer_ip\nFROM \n    \"bmp\".\"bmp_stats\"\nWHERE \n    bmp_router = ${bmp_router_filter:sqlstring}\n    AND peer_ip IN (${current_bgp_peer_filter:singlequote})\nGROUP BY \n    time_interval, counter_type_str, peer_ip\nORDER BY \n    time_interval ASC, counter_type_str\n\n\n\n",
+              "refId": "A"
+            }
+          ],
+          "title": "BMP statistic report messages per bgp-neighbor",
+          "transparent": true,
+          "type": "timeseries"
+        }
+      ],
+      "title": "Looking glass and BMP stats",
+      "type": "row"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 6,
+      "panels": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              "mappings": []
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 2
+          },
+          "id": 7,
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "values": [
+                "value"
+              ]
+            },
+            "pieType": "pie",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^device_count$/",
+              "values": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n  session_state,\n  COUNT(*) AS device_count\nFROM (\n  SELECT\n    CASE\n      WHEN bmp_msg_type = 'init' THEN 'established sessions'\n      WHEN bmp_msg_type = 'term' THEN 'terminated sessions'\n      ELSE 'unknown'\n    END AS session_state\n  FROM \"bmp\".\"cur_bmp_routers\" FINAL\n) AS subquery\nGROUP BY session_state\n\n\n",
+              "refId": "A"
+            }
+          ],
+          "title": "BMP sessions brief status",
+          "transparent": true,
+          "type": "piechart"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "Displays information on the state of sessions between BMP collectors and routers, based only on 'init' and 'term' messages from the router (i.e., it doesn't take into account if the router is powered off).",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "json-view"
+                },
+                "inspect": false
+              },
+              "mappings": [
+                {
+                  "options": {
+                    "established session": {
+                      "color": "dark-green",
+                      "index": 0
+                    },
+                    "terminated session": {
+                      "color": "dark-red",
+                      "index": 1
+                    }
+                  },
+                  "type": "value"
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "session_state"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 8,
+            "y": 2
+          },
+          "id": 8,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true,
+            "sortBy": []
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n  formatDateTime(timestamp_arrival, '%Y-%m-%d %H:%i:%S') AS last_msg_arrival,\n  bmp_router,\n  CASE\n    WHEN bmp_msg_type = 'init' THEN 'established session'\n    WHEN bmp_msg_type = 'term' THEN 'terminated session'\n    ELSE 'unknown'\n  END AS session_state,\n  writer_id AS bmp_collector\nFROM \"bmp\".\"cur_bmp_routers\" FINAL\nORDER BY timestamp_arrival DESC",
+              "refId": "A"
+            }
+          ],
+          "title": "Detailed info about BMP sessions",
+          "transparent": true,
+          "type": "table"
+        }
+      ],
+      "title": "BMP session status",
+      "type": "row"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 2
+      },
+      "id": 9,
+      "panels": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "yellow",
+                "mode": "fixed"
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 5,
+            "x": 0,
+            "y": 3
+          },
+          "id": 10,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^unique_routes$/",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n  COUNT(DISTINCT ip_prefix) AS unique_routes\nFROM \"bmp\".\"cur_bmp_routes\" FINAL\nWHERE \n  log_type != 'withdraw'  \n  AND bmp_rib_type = 'Adj-Rib-In Pre-Policy'\n  AND notLike(ip_prefix, '%:%')",
+              "refId": "A"
+            }
+          ],
+          "title": "Current active IPv4 prefixes in the network",
+          "transparent": true,
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 6,
+            "x": 5,
+            "y": 3
+          },
+          "id": 11,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n  COUNT(DISTINCT ip_prefix) AS unique_routes\nFROM \"bmp\".\"cur_bmp_routes\" FINAL\nWHERE \n  log_type != 'withdraw'  \n  AND bmp_rib_type = 'Adj-Rib-In Pre-Policy'\n  AND like(ip_prefix, '%:%')",
+              "refId": "A"
+            }
+          ],
+          "title": "Current IPv6 prefixes on network",
+          "transparent": true,
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "semi-dark-red",
+                "mode": "fixed"
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 5,
+            "x": 11,
+            "y": 3
+          },
+          "id": 12,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n    COUNT(DISTINCT ip_prefix) as ipv4_count\nFROM \"bmp\".\"cur_bmp_routes\" FINAL\nWHERE endsWith(ip_prefix, '/32') and log_type != 'withdraw' AND bmp_rib_type = 'Adj-Rib-In Pre-Policy'",
+              "refId": "A"
+            }
+          ],
+          "title": "Total ipv4 host prefixes /32 in the network",
+          "transparent": true,
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "semi-dark-blue",
+                "mode": "fixed"
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 5,
+            "x": 17,
+            "y": 3
+          },
+          "id": 13,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "percentChangeColorMode": "standard",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showPercentChange": false,
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n    COUNT(DISTINCT ip_prefix) as ipv6_count\nFROM \"bmp\".\"cur_bmp_routes\" FINAL\nWHERE endsWith(ip_prefix, '/128') and log_type != 'withdraw' AND bmp_rib_type = 'Adj-Rib-In Pre-Policy'",
+              "refId": "A"
+            }
+          ],
+          "title": "Total ipv6 host prefixes /128 in the network",
+          "transparent": true,
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "Displays the current number of routes (IPv4 and IPv6) across all BGP tables of each router configured for BMP monitoring \n\n- Adj-RIB-In: \nAs defined in [RFC4271], \"The Adj-RIBs-In contains \nunprocessed routing information that has been \nadvertised to the local BGP speaker by its peers.\" This \nis also referred to as the \"pre-policy Adj-RIB-In\" in this \ndocument. \n- Adj-RIB-Out: \nAs defined in [RFC4271], \"The Adj-RIBs-Out contains \nthe routes for advertisement to specific peers by \nmeans of the local speaker's UPDATE messages.\" \n- LOC-RIB: \nAs defined in Section 1.1 of [RFC4271], \"The Loc-RIB \ncontains the routes that have been selected by the \nlocal BGP speaker's Decision Process.\" Note that the \nLoc-RIB state as monitored through BMP might also \ncontain routes imported from other routing protocols \nsuch as an IGP or local static routes. \n- Pre-Policy Adj-RIB-Out: \nThe result before applying the outbound policy to an \nAdj-RIB-Out. This normally represents a similar view \nof \nthe Loc-RIB but may contain additional routes based \non BGP peering configuration. \n- Post-Policy Adj-RIB-Out: \nThe result of applying the outbound policy to an Adj- \nRIB-Out. This MUST be what is actually sent to the \npeer.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 12
+          },
+          "id": 14,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n    bmp_router,\n    maxIf(route_count, bmp_rib_type = 'Adj-Rib-In Pre-Policy') AS \"Adj-Rib-In Pre-Policy\",\n    maxIf(route_count, bmp_rib_type = 'Adj-Rib-In Post-Policy') AS \"Adj-Rib-In Post-Policy\",\n    maxIf(route_count, bmp_rib_type = 'Loc-Rib') AS \"Loc-Rib\",\n    maxIf(route_count, bmp_rib_type = 'Adj-Rib-Out Pre-Policy') AS \"Adj-Rib-Out Pre-Policy\",\n    maxIf(route_count, bmp_rib_type = 'Adj-Rib-Out Post-Policy') AS \"Adj-Rib-Out Post-Policy\"\nFROM (\n    SELECT\n        bmp_router,\n        bmp_rib_type,\n        COUNT(ip_prefix) AS route_count\n    FROM \"bmp\".\"cur_bmp_routes\" FINAL \n    WHERE\n        log_type != 'withdraw'\n    GROUP BY bmp_router, bmp_rib_type\n) AS sub\nGROUP BY bmp_router\nORDER BY bmp_router\n",
+              "refId": "A"
+            }
+          ],
+          "title": "Total current number of routes in each router per RIB type",
+          "transparent": true,
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "Displays the top 20 Loc-Rib prefixes for five minutes across ALL BMP routers that most frequently experience flapping: changes to any prefix attributes (update_count) or prefix withdrawal (withdraw_count) from BGP Loc-Rib",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 20
+          },
+          "id": 15,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n    ip_prefix, \n    COUNTIf(log_type = 'update') AS update_counter, \n    COUNTIf(log_type = 'withdraw') AS withdraw_counter\nFROM \n    \"bmp\".\"his_bmp_routes\"\nWHERE \n    bmp_rib_type = 'Loc-Rib' \n    AND timestamp_arrival >= now() - INTERVAL 5 MINUTE\nGROUP BY \n    ip_prefix\nORDER BY \n    update_counter DESC \nLIMIT 20",
+              "refId": "A"
+            }
+          ],
+          "title": "Top 20 most flapping Loc-Rib prefixes from all bmp routers for 5 min",
+          "transparent": true,
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "The top 20 Loc-Rib prefixes are displayed for five minutes, broken down by EACH BMP router, which most often flap: changing any prefix attributes (update_count) or withdrawing a prefix (withdraw_count) from BGP Loc-Rib",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 20
+          },
+          "id": 16,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n    bmp_router,\n    ip_prefix, \n    COUNTIf(log_type = 'update') AS update_counter, \n    COUNTIf(log_type = 'withdraw') AS withdraw_counter\nFROM \n    \"bmp\".\"his_bmp_routes\"\nWHERE \n    bmp_rib_type = 'Loc-Rib' \n    AND timestamp_arrival >= now() - INTERVAL 5 MINUTE\nGROUP BY \n    ip_prefix, bmp_router \nORDER BY \n    update_counter DESC \nLIMIT 20",
+              "refId": "A"
+            }
+          ],
+          "title": "Top 20 most flapping Loc-Rib prefixes per routers for 5 min",
+          "transparent": true,
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "We count the number of all updates and withdraws along routes (thus obtaining the total number of changes in route information on the network) in Loc-Rib across all BMP routers and display the data as 1-minute intervals.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 28
+          },
+          "id": 17,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n    toStartOfInterval(timestamp_arrival, INTERVAL 1 MINUTE) AS time_interval,\n    COUNTIf(log_type IN ('update', 'withdraw')) AS total_changes \nFROM \n    \"bmp\".\"his_bmp_routes\"\nWHERE \n    bmp_rib_type = 'Loc-Rib'  \nGROUP BY \n    time_interval\nORDER BY \n    time_interval ASC \n",
+              "refId": "A"
+            }
+          ],
+          "title": "Total number of all routing changes (Loc-Rib) on the network every 1 minute",
+          "transparent": true,
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "We count the number of all withdraws by routes (thus obtaining the total number of route recalls on the network) in Loc-Rib for all BMP routers and display the data as 1-minute intervals",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "semi-dark-red",
+                "mode": "fixed"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 36
+          },
+          "id": 18,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n    toStartOfInterval(timestamp_arrival, INTERVAL 1 MINUTE) AS time_interval,\n    COUNTIf(log_type IN ('withdraw')) AS total_withdraws\nFROM \n    \"bmp\".\"his_bmp_routes\"\nWHERE \n    bmp_rib_type = 'Loc-Rib'  \nGROUP BY \n    time_interval\nORDER BY \n    time_interval ASC \n",
+              "refId": "A"
+            }
+          ],
+          "title": "Total number of routes withdraws (Loc-Rib) on the network every 1 minute",
+          "transparent": true,
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "We count the number of all updates along the routes in Loc-Rib across all BMP routers and display the data as 1-minute intervals.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "semi-dark-yellow",
+                "mode": "fixed"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 36
+          },
+          "id": 19,
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \n    toStartOfInterval(timestamp_arrival, INTERVAL 1 MINUTE) AS time_interval,\n    COUNTIf(log_type IN ('update')) AS total_updates\nFROM \n    \"bmp\".\"his_bmp_routes\"\nWHERE \n    bmp_rib_type = 'Loc-Rib'  \nGROUP BY \n    time_interval\nORDER BY \n    time_interval ASC \n",
+              "refId": "A"
+            }
+          ],
+          "title": "Total number of routes updates (Loc-Rib) on the network every 1 minute",
+          "transparent": true,
+          "type": "timeseries"
+        }
+      ],
+      "title": "Routing stats",
+      "type": "row"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 3
+      },
+      "id": 20,
+      "panels": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 7,
+            "x": 0,
+            "y": 4
+          },
+          "id": 23,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT \nbmp_router, \nCOUNT(peer_ip) AS bgp_neighbors_counter\nFROM \"bmp\".\"cur_bmp_peers\"\nWHERE bmp_msg_type='peer_up' and bmp_rib_type != 'Loc-Rib' \nGROUP BY bmp_router ORDER BY bmp_router",
+              "refId": "A"
+            }
+          ],
+          "title": "Total number of active BGP neighbors per router",
+          "transparent": true,
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "Shows the top 20 flapping peers, broken down by router, every 5 minutes.\n\nIf there have been no flapping peers on the network in the last 5 minutes, the graph will show nothing.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 7,
+            "y": 4
+          },
+          "id": 24,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n    bmp_router,\n    peer_ip, \n    COUNTIf(bmp_msg_type = 'peer_down') AS flap_counter\nFROM \n    \"bmp\".\"his_bmp_peers\"\nWHERE \n    bmp_rib_type != 'Loc-Rib'\n    AND timestamp_arrival >= now() - INTERVAL 5 MINUTE\nGROUP BY \n    bmp_router, peer_ip\nORDER BY \n    flap_counter DESC \nLIMIT 20",
+              "refId": "A"
+            }
+          ],
+          "title": "Top 20 flapping bgp peers per router for 5 min",
+          "transparent": true,
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-bmp"
+          },
+          "description": "Top 20 flapping peers from all routers every five minutes\n\nIf there have been no flapping peers on the network in the last five minutes, the graph will show nothing.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 15,
+            "y": 4
+          },
+          "id": 25,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "enablePagination": true,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
+            "showHeader": true
+          },
+          "pluginVersion": "11.6.4",
+          "targets": [
+            {
+              "editorType": "sql",
+              "format": 1,
+              "meta": {
+                "builderOptions": {
+                  "columns": [],
+                  "database": "",
+                  "limit": 1000,
+                  "mode": "list",
+                  "queryType": "table",
+                  "table": ""
+                }
+              },
+              "pluginVersion": "4.13.0",
+              "queryType": "table",
+              "rawSql": "SELECT\n    peer_ip, \n    COUNTIf(bmp_msg_type = 'peer_down') AS flap_counter\nFROM \n    \"bmp\".\"his_bmp_peers\"\nWHERE \n    bmp_rib_type != 'Loc-Rib'\n    AND timestamp_arrival >= now() - INTERVAL 5 MINUTE\nGROUP BY \n    peer_ip\nORDER BY \n    flap_counter DESC \nLIMIT 20",
+              "refId": "A"
+            }
+          ],
+          "title": "Top 20 flapping bgp peers from all bmp routers for 5 min",
+          "transparent": true,
+          "type": "table"
+        }
+      ],
+      "title": "BGP peers stat",
+      "type": "row"
+    }
+  ],
+  "preload": false,
+  "schemaVersion": 41,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Search by prefix (takes one value, it is not necessary to specify the exact route, searches by match). Used in row - Looking glass and BMP stats for panels - Current routes state, Historical routes state",
+        "label": "ip_routes_filter",
+        "name": "ip_routes_filter",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": [
+            "Adj-Rib-In Pre-Policy"
+          ],
+          "value": [
+            "Adj-Rib-In Pre-Policy"
+          ]
+        },
+        "description": "Select the BGP tables of interest (one, several values, or all). Used in the row - Looking glass and BMP stats for the panels - Current routes state, Historical routes state",
+        "includeAll": true,
+        "label": "RIB_type_filter",
+        "multi": true,
+        "name": "RIB_type_filter",
+        "options": [
+          {
+            "selected": true,
+            "text": "Adj-Rib-In Pre-Policy",
+            "value": "Adj-Rib-In Pre-Policy"
+          },
+          {
+            "selected": false,
+            "text": "Adj-Rib-In Post-Policy",
+            "value": "Adj-Rib-In Post-Policy"
+          },
+          {
+            "selected": false,
+            "text": "Loc-Rib",
+            "value": "Loc-Rib"
+          },
+          {
+            "selected": false,
+            "text": "Adj-Rib-Out Pre-Policy",
+            "value": "Adj-Rib-Out Pre-Policy"
+          },
+          {
+            "selected": false,
+            "text": "Adj-Rib-Out Post-Policy",
+            "value": "Adj-Rib-Out Post-Policy"
+          }
+        ],
+        "query": "Adj-Rib-In Pre-Policy, \nAdj-Rib-In Post-Policy, \nLoc-Rib, \nAdj-Rib-Out Pre-Policy,\nAdj-Rib-Out Post-Policy,",
+        "type": "custom"
+      },
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": "02.leaf.pod69.ix",
+          "value": "10.4.96.2"
+        },
+        "definition": "SELECT DISTINCT bmp_router AS value, bmp_init_info_sysname AS text FROM his_bmp_routers where bmp_init_info_sysname !=''",
+        "description": "Select the desired bmp router (accepts only one value), used in the Looking Glass and BMP stats for all three panels",
+        "label": "bmp_router_filter",
+        "name": "bmp_router_filter",
+        "options": [],
+        "query": "SELECT DISTINCT bmp_router AS value, bmp_init_info_sysname AS text FROM his_bmp_routers where bmp_init_info_sysname !=''",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": "All",
+          "value": [
+            "$__all"
+          ]
+        },
+        "definition": "select peer_ip from cur_bmp_peers FINAL where bmp_router = '${bmp_router_filter}' and bmp_msg_type = 'peer_up'",
+        "description": "This option should only be selected for tables: Current routes state table and BMP statistic report messages per bgp-neighbor.\nThis variable displays all active peers for the selected BMP router.",
+        "includeAll": true,
+        "label": "current_bgp_peer_filter",
+        "multi": true,
+        "name": "current_bgp_peer_filter",
+        "options": [],
+        "query": "select peer_ip from cur_bmp_peers FINAL where bmp_router = '${bmp_router_filter}' and bmp_msg_type = 'peer_up'",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "allowCustomValue": false,
+        "current": {
+          "text": "All",
+          "value": [
+            "$__all"
+          ]
+        },
+        "definition": "select peer_ip from his_bmp_peers  where bmp_router = '${bmp_router_filter}'",
+        "description": "This should only be selected for the Historical routes state table.\nThis variable displays all historical peers for the selected BMP router.",
+        "includeAll": true,
+        "label": "historical_bgp_peer_filter",
+        "multi": true,
+        "name": "historical_bgp_peer_filter",
+        "options": [],
+        "query": "select peer_ip from his_bmp_peers  where bmp_router = '${bmp_router_filter}'",
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "BGP monitoring",
+  "uid": "bfebyu0hw3egwd",
+  "version": 4
+}
